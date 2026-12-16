@@ -1,0 +1,15 @@
+node_modules
+dist
+.nx
+.git
+.github
+.husky
+.vscode
+docker
+coverage
+.env
+.env.*
+*.log
+npm-debug.log*
+pnpm-debug.log*
+README.md
