@@ -1,30 +1,24 @@
-import { IsNotEmpty, IsNumber, IsString } from 'class-validator';
 import { DatabaseType } from 'typeorm';
 import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { z } from 'zod';
+import { validateWithZod } from './base.config';
+
+const TypeOrmConfigurationSchema = z.object({
+  HOST: z.string().min(1),
+  PORT: z.number(),
+  USERNAME: z.string().min(1),
+  PASSWORD: z.string().min(1),
+  DATABASE: z.string().min(1),
+  TYPE: z.string().min(1),
+});
 
 export class TypeOrmConfiguration {
-  @IsString()
-  @IsNotEmpty()
   HOST: string;
-
-  @IsNumber()
   PORT: number;
-
-  @IsString()
-  @IsNotEmpty()
   USERNAME: string;
-
-  @IsString()
-  @IsNotEmpty()
   PASSWORD: string;
-
-  @IsString()
-  @IsNotEmpty()
   DATABASE: string;
-
-  @IsString()
-  @IsNotEmpty()
   TYPE: DatabaseType;
 
   constructor(data?: Partial<TypeOrmConfiguration>) {
@@ -34,6 +28,10 @@ export class TypeOrmConfiguration {
     this.PASSWORD = data?.PASSWORD || process.env['TYPEORM_PASSWORD'] || 'postgres';
     this.DATABASE = data?.DATABASE || process.env['TYPEORM_DATABASE'] || 'einvoice-app';
     this.TYPE = data?.TYPE || (process.env['TYPEORM_TYPE'] as DatabaseType) || 'postgres';
+  }
+
+  validate(): void {
+    validateWithZod(TypeOrmConfigurationSchema, this, TypeOrmConfiguration.name);
   }
 }
 

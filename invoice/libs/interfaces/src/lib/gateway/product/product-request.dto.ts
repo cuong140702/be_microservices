@@ -1,34 +1,31 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
+import { z } from 'zod';
+
+export const CreateProductRequestSchema = z.object({
+  name: z.string().min(1),
+  description: z.string().optional(),
+  sku: z.string().min(1),
+  unit: z.string().min(1),
+  price: z.number(),
+  vatRate: z.number(),
+});
 
 export class CreateProductRequestDto {
   @ApiProperty()
-  @IsString()
-  @IsNotEmpty()
   name: string;
 
-  @ApiProperty()
-  @IsString()
-  @IsOptional()
+  @ApiProperty({ required: false })
   description?: string;
 
   @ApiProperty()
-  @IsString()
-  @IsNotEmpty()
   sku: string;
 
   @ApiProperty()
-  @IsString()
-  @IsNotEmpty()
   unit: string;
 
   @ApiProperty()
-  @IsNumber()
-  @IsNotEmpty()
   price: number;
 
   @ApiProperty()
-  @IsNumber()
-  @IsNotEmpty()
   vatRate: number;
 }

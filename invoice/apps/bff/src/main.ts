@@ -7,7 +7,7 @@ import { initTracing } from '@common/observability/tracing/tracing';
 
 initTracing('bff-service');
 
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { Logger, StandardSchemaValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app/app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -22,7 +22,7 @@ async function bootstrap() {
     app.useLogger(app.get(PinoLogger));
     const globalPrefix = AppModule.CONFIGURATION.GLOBAL_PREFIX;
     app.setGlobalPrefix(globalPrefix);
-    app.useGlobalPipes(new ValidationPipe({ transform: true }));
+    app.useGlobalPipes(new StandardSchemaValidationPipe({ transform: true }));
 
     app.enableCors({
       origin: '*',

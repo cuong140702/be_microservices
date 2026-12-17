@@ -1,20 +1,17 @@
-import { IsString, IsNotEmpty } from 'class-validator';
+import { z } from 'zod';
+import { validateWithZod } from './base.config';
+
+const KeycloakConfigurationSchema = z.object({
+  HOST: z.string().min(1),
+  REALM: z.string().min(1),
+  CLIENT_ID: z.string().min(1),
+  CLIENT_SECRET: z.string().min(1),
+});
 
 export class KeycloakConfiguration {
-  @IsString()
-  @IsNotEmpty()
   HOST: string;
-
-  @IsString()
-  @IsNotEmpty()
   REALM: string;
-
-  @IsString()
-  @IsNotEmpty()
   CLIENT_ID: string;
-
-  @IsString()
-  @IsNotEmpty()
   CLIENT_SECRET: string;
 
   constructor() {
@@ -22,5 +19,9 @@ export class KeycloakConfiguration {
     this.REALM = process.env['KEYCLOAK_REALM'] || '';
     this.CLIENT_ID = process.env['KEYCLOAK_CLIENT_ID'] || '';
     this.CLIENT_SECRET = process.env['KEYCLOAK_CLIENT_SECRET'] || '';
+  }
+
+  validate(): void {
+    validateWithZod(KeycloakConfigurationSchema, this, KeycloakConfiguration.name);
   }
 }

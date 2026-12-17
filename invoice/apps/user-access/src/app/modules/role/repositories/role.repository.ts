@@ -1,3 +1,4 @@
+import { ROLE } from '@common/constants/enum/role.enum';
 import { RoleModel, RoleModelName } from '@common/schemas/role.schema';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -15,6 +16,6 @@ export class RoleRepository {
   }
 
   getByName(name: string) {
-    return this.roleModel.findOne({ name }).exec();
+    return this.roleModel.findOne({ name: name as ROLE }).exec();
   }
 }

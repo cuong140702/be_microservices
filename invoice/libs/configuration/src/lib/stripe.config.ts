@@ -1,20 +1,17 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import { z } from 'zod';
+import { validateWithZod } from './base.config';
+
+const StripeConfigurationSchema = z.object({
+  WEBHOOK_SECRET: z.string().min(1),
+  SECRET_KEY: z.string().min(1),
+  SUCCESS_URL: z.string().min(1),
+  CANCEL_URL: z.string().min(1),
+});
 
 export class StripeConfiguration {
-  @IsString()
-  @IsNotEmpty()
   WEBHOOK_SECRET: string;
-
-  @IsString()
-  @IsNotEmpty()
   SECRET_KEY: string;
-
-  @IsString()
-  @IsNotEmpty()
   SUCCESS_URL: string;
-
-  @IsString()
-  @IsNotEmpty()
   CANCEL_URL: string;
 
   constructor(data?: Partial<StripeConfiguration>) {
@@ -22,5 +19,9 @@ export class StripeConfiguration {
     this.SECRET_KEY = data?.SECRET_KEY || process.env['STRIPE_SECRET_KEY'] || '';
     this.SUCCESS_URL = data?.SUCCESS_URL || process.env['STRIPE_SUCCESS_URL'] || '';
     this.CANCEL_URL = data?.CANCEL_URL || process.env['STRIPE_CANCEL_URL'] || '';
+  }
+
+  validate(): void {
+    validateWithZod(StripeConfigurationSchema, this, StripeConfiguration.name);
   }
 }

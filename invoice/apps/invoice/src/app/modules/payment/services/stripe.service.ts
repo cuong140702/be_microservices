@@ -9,13 +9,12 @@ export class StripeService {
 
   constructor(private configService: ConfigService) {
     this.stripe = new Stripe(configService.get('STRIPE_CONFIG.SECRET_KEY'), {
-      apiVersion: '2025-10-29.clover',
+      apiVersion: '2026-11-18.endive',
     });
   }
 
   async createCheckoutSession(params: CreateCheckoutSessionRequest) {
     const session = await this.stripe.checkout.sessions.create({
-      payment_method_types: ['card', 'amazon_pay', 'alipay'],
       mode: 'payment',
       success_url: this.configService.get('STRIPE_CONFIG.SUCCESS_URL'),
       cancel_url: this.configService.get('STRIPE_CONFIG.CANCEL_URL'),

@@ -1,29 +1,27 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsArray, IsEmail, IsNotEmpty, IsString } from 'class-validator';
+import { z } from 'zod';
+
+export const CreateUserRequestSchema = z.object({
+  firstName: z.string().min(1),
+  lastName: z.string().min(1),
+  email: z.email(),
+  roles: z.array(z.string()),
+  password: z.string().min(1),
+});
 
 export class CreateUserRequestDto {
   @ApiProperty()
-  @IsString()
-  @IsNotEmpty()
   firstName: string;
 
   @ApiProperty()
-  @IsString()
-  @IsNotEmpty()
   lastName: string;
 
   @ApiProperty()
-  @IsEmail()
-  @IsNotEmpty()
   email: string;
 
   @ApiProperty({ type: [String] })
-  @IsString({ each: true })
-  @IsArray()
   roles: string[];
 
   @ApiProperty()
-  @IsString()
-  @IsNotEmpty()
   password: string;
 }

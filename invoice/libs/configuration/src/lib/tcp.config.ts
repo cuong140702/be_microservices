@@ -1,8 +1,9 @@
 import { Provider } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ClientProxyFactory, TcpClientOptions, Transport } from '@nestjs/microservices';
-import { IsNotEmpty, IsObject } from 'class-validator';
 import { createTracingClientProxy } from '@common/observability/tracing/tracing.util';
+import { z } from 'zod';
+import { validateWithZod } from './base.config';
 
 export enum TCP_SERVICES {
   INVOICE_SERVICE = 'TCP_INVOICE_SERVICE',
@@ -13,29 +14,23 @@ export enum TCP_SERVICES {
   MEDIA_SERVICE = 'TCP_MEDIA_SERVICE',
 }
 
+const TcpClientOptionsSchema = z.record(z.string(), z.unknown());
+
+const TcpConfigurationSchema = z.object({
+  TCP_INVOICE_SERVICE: TcpClientOptionsSchema,
+  TCP_PRODUCT_SERVICE: TcpClientOptionsSchema,
+  TCP_USER_ACCESS_SERVICE: TcpClientOptionsSchema,
+  TCP_AUTHORIZER_SERVICE: TcpClientOptionsSchema,
+  TCP_PDF_GENERATOR_SERVICE: TcpClientOptionsSchema,
+  TCP_MEDIA_SERVICE: TcpClientOptionsSchema,
+});
+
 export class TcpConfiguration {
-  @IsNotEmpty()
-  @IsObject()
   TCP_INVOICE_SERVICE: TcpClientOptions;
-
-  @IsNotEmpty()
-  @IsObject()
   TCP_PRODUCT_SERVICE: TcpClientOptions;
-
-  @IsNotEmpty()
-  @IsObject()
   TCP_USER_ACCESS_SERVICE: TcpClientOptions;
-
-  @IsNotEmpty()
-  @IsObject()
   TCP_AUTHORIZER_SERVICE: TcpClientOptions;
-
-  @IsNotEmpty()
-  @IsObject()
   TCP_PDF_GENERATOR_SERVICE: TcpClientOptions;
-
-  @IsNotEmpty()
-  @IsObject()
   TCP_MEDIA_SERVICE: TcpClientOptions;
 
   constructor() {
@@ -47,12 +42,16 @@ export class TcpConfiguration {
     });
   }
 
+  validate(): void {
+    validateWithZod(TcpConfigurationSchema, this, TcpConfiguration.name);
+  }
+
   static setValue(port: number, host: string): TcpClientOptions {
     return { transport: Transport.TCP, options: { host, port } };
   }
 }
 
-export const TcpProvider = (serviceName: keyof TcpConfiguration): Provider => {
+export const TcpProvider = (serviceName: Exclude<keyof TcpConfiguration, 'validate'>): Provider => {
   return {
     provide: serviceName,
     inject: [ConfigService],

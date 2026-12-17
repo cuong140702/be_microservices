@@ -1,14 +1,15 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString } from 'class-validator';
+import { z } from 'zod';
+
+export const LoginRequestSchema = z.object({
+  username: z.string().min(1),
+  password: z.string().min(1),
+});
 
 export class LoginRequestDto {
   @ApiProperty()
-  @IsString()
-  @IsNotEmpty()
   username: string;
 
   @ApiProperty()
-  @IsString()
-  @IsNotEmpty()
   password: string;
 }

@@ -1,6 +1,10 @@
 import { Body, Controller, Inject, Logger, Param, Post } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CreateInvoiceRequestDto, InvoiceResponseDto } from '@common/interfaces/gateway/invoice';
+import {
+  CreateInvoiceRequestDto,
+  CreateInvoiceRequestSchema,
+  InvoiceResponseDto,
+} from '@common/interfaces/gateway/invoice';
 import { ResponseDto } from '@common/interfaces/gateway/response.interface';
 import { TCP_SERVICES } from '@common/configuration/tcp.config';
 import { TcpClient } from '@common/interfaces/tcp/common/tcp-client.interface';
@@ -25,7 +29,7 @@ export class InvoiceController {
   @Authorization({ secured: true })
   @Permissions([PERMISSION.INVOICE_CREATE, PERMISSION.INVOICE_GET_BY_ID])
   create(
-    @Body() body: CreateInvoiceRequestDto,
+    @Body({ schema: CreateInvoiceRequestSchema }) body: CreateInvoiceRequestDto,
     @ProcessId() processId: string,
     @UserData() userData: AuthorizedMetadata,
   ) {

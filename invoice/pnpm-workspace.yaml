@@ -1,14 +1,38 @@
 allowBuilds:
-  '@parcel/watcher': set this to true or false
-  '@scarf/scarf': set this to true or false
-  '@swc/core': set this to true or false
-  cpu-features: set this to true or false
-  less: set this to true or false
-  nx: set this to true or false
-  protobufjs: set this to true or false
-  puppeteer: set this to true or false
-  ssh2: set this to true or false
-  unrs-resolver: set this to true or false
+  '@parcel/watcher': true
+  '@scarf/scarf': false
+  '@swc/core': true
+  cpu-features: true
+  less: true
+  nx: true
+  protobufjs: true
+  puppeteer: true
+  ssh2: true
+  unrs-resolver: true
 autoInstallPeers: true
+minimumReleaseAgeExclude:
+  - '@nestjs/common@12.7.0'
+  - '@nestjs/core@12.7.0'
+  - '@nestjs/microservices@12.7.0'
+  - '@nestjs/platform-express@12.7.0'
+  - '@nestjs/testing@12.7.0'
+  - '@puppeteer/browsers@3.3.3'
+  - '@swc/core-darwin-arm64@1.16.31'
+  - '@swc/core-darwin-x64@1.16.31'
+  - '@swc/core-linux-arm-gnueabihf@1.16.31'
+  - '@swc/core-linux-arm64-gnu@1.16.31'
+  - '@swc/core-linux-arm64-musl@1.16.31'
+  - '@swc/core-linux-ppc64-gnu@1.16.31'
+  - '@swc/core-linux-s390x-gnu@1.16.31'
+  - '@swc/core-linux-x64-gnu@1.16.31'
+  - '@swc/core-linux-x64-musl@1.16.31'
+  - '@swc/core-win32-arm64-msvc@1.16.31'
+  - '@swc/core-win32-ia32-msvc@1.16.31'
+  - '@swc/core-win32-x64-msvc@1.16.31'
+  - '@swc/core@1.16.31'
+  - cloudinary@2.12.0
+  - mongoose@9.13.6
+  - puppeteer-core@26.2.0
+  - puppeteer@26.2.0
 onlyBuiltDependencies:
   - nx

@@ -3,7 +3,7 @@ import { ResponseDto } from '@common/interfaces/gateway/response.interface';
 import { TcpClient } from '@common/interfaces/tcp/common/tcp-client.interface';
 import { Body, Controller, Inject, Post } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CreateUserRequestDto } from '@common/interfaces/gateway/user';
+import { CreateUserRequestDto, CreateUserRequestSchema } from '@common/interfaces/gateway/user';
 import { ProcessId } from '@common/decorators/processId.decorator';
 import { CreateUserTcpRequest } from '@common/interfaces/tcp/user';
 import { TCP_REQUEST_MESSAGE } from '@common/constants/enum/tcp-request-message.enum';
@@ -23,7 +23,7 @@ export class UserController {
     summary: 'Create a new user',
   })
   @Authorization({ secured: false })
-  create(@Body() body: CreateUserRequestDto, @ProcessId() processId: string) {
+  create(@Body({ schema: CreateUserRequestSchema }) body: CreateUserRequestDto, @ProcessId() processId: string) {
     return this.userAccessClient
       .send<string, CreateUserTcpRequest>(TCP_REQUEST_MESSAGE.USER.CREATE, {
         data: body,

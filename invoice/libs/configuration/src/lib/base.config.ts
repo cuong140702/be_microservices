@@ -1,15 +1,23 @@
-import { IsBoolean, IsNotEmpty, IsString, validateSync } from 'class-validator';
 import { Logger } from '@nestjs/common';
+import { z } from 'zod';
+
+export function validateWithZod<T extends z.ZodType>(schema: T, value: unknown, name: string): void {
+  const result = schema.safeParse(value);
+  if (!result.success) {
+    Logger.error(result.error.issues, name);
+    throw new Error(`Configuration "${name}" is invalid`);
+  }
+}
+
+const BaseConfigurationSchema = z.object({
+  NODE_ENV: z.string().min(1),
+  IS_DEV: z.boolean(),
+  GLOBAL_PREFIX: z.string().min(1),
+});
 
 export class BaseConfiguration {
-  @IsString()
   NODE_ENV: string;
-
-  @IsBoolean()
   IS_DEV: boolean;
-
-  @IsString()
-  @IsNotEmpty()
   GLOBAL_PREFIX: string;
 
   constructor() {
@@ -19,15 +27,12 @@ export class BaseConfiguration {
   }
 
   validate(): void {
-    const errors = validateSync(this);
-    if (errors.length > 0) {
-      const _errors = errors.map((error) => {
-        return error.children;
-      });
+    validateWithZod(BaseConfigurationSchema, this, BaseConfiguration.name);
 
-      Logger.error(_errors);
-
-      throw new Error('Configuration is invalid');
+    for (const value of Object.values(this)) {
+      if (value && typeof value === 'object' && 'validate' in value && typeof value.validate === 'function') {
+        value.validate();
+      }
     }
   }
 }

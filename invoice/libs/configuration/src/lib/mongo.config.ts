@@ -1,28 +1,23 @@
-import { IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Connection } from 'mongoose';
 import { Logger } from '@nestjs/common';
+import { z } from 'zod';
+import { validateWithZod } from './base.config';
+
+const MongoConfigurationSchema = z.object({
+  URL: z.string().min(1),
+  DB_NAME: z.string().min(1),
+  POOL_SIZE: z.number().optional(),
+  CONNECT_TIMEOUT_MS: z.number().optional(),
+  SOCKET_TIMEOUT_MS: z.number().optional(),
+});
 
 export class MongoConfiguration {
-  @IsString()
-  @IsNotEmpty()
   URL: string;
-
-  @IsString()
-  @IsNotEmpty()
   DB_NAME: string;
-
-  @IsNumber()
-  @IsOptional()
   POOL_SIZE?: number;
-
-  @IsNumber()
-  @IsOptional()
   CONNECT_TIMEOUT_MS?: number;
-
-  @IsNumber()
-  @IsOptional()
   SOCKET_TIMEOUT_MS?: number;
 
   constructor(data?: Partial<MongoConfiguration>) {
@@ -31,6 +26,10 @@ export class MongoConfiguration {
     this.POOL_SIZE = data?.POOL_SIZE || Number(process.env['MONGODB_POOL_SIZE']) || 10;
     this.CONNECT_TIMEOUT_MS = data?.CONNECT_TIMEOUT_MS || Number(process.env['MONGODB_CONNECT_TIMEOUT_MS']) || 15000;
     this.SOCKET_TIMEOUT_MS = data?.SOCKET_TIMEOUT_MS || Number(process.env['MONGODB_SOCKET_TIMEOUT_MS']) || 360000;
+  }
+
+  validate(): void {
+    validateWithZod(MongoConfigurationSchema, this, MongoConfiguration.name);
   }
 }
 

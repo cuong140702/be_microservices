@@ -1,28 +1,21 @@
-import { IsString, IsNotEmpty } from 'class-validator';
+import { z } from 'zod';
+import { validateWithZod } from './base.config';
+
+const MailConfigurationSchema = z.object({
+  HOST: z.string().min(1),
+  PORT: z.string().min(1),
+  USER: z.string().min(1),
+  PASS: z.string().min(1),
+  SENDER_NAME: z.string().min(1),
+  SENDER_EMAIL: z.string().min(1),
+});
 
 export class MailConfiguration {
-  @IsString()
-  @IsNotEmpty()
   HOST: string;
-
-  @IsString()
-  @IsNotEmpty()
   PORT: string;
-
-  @IsString()
-  @IsNotEmpty()
   USER: string;
-
-  @IsString()
-  @IsNotEmpty()
   PASS: string;
-
-  @IsString()
-  @IsNotEmpty()
   SENDER_NAME: string;
-
-  @IsString()
-  @IsNotEmpty()
   SENDER_EMAIL: string;
 
   constructor() {
@@ -32,5 +25,9 @@ export class MailConfiguration {
     this.PASS = process.env['MAIL_PASS'] || '';
     this.SENDER_NAME = process.env['MAIL_SENDER_NAME'] || '';
     this.SENDER_EMAIL = process.env['MAIL_SENDER_EMAIL'] || '';
+  }
+
+  validate(): void {
+    validateWithZod(MailConfigurationSchema, this, MailConfiguration.name);
   }
 }

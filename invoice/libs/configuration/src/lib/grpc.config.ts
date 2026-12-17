@@ -1,20 +1,21 @@
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ClientsProviderAsyncOptions, GrpcOptions, Transport } from '@nestjs/microservices';
-import { IsNotEmpty, IsObject } from 'class-validator';
 import { join } from 'path';
+import { z } from 'zod';
+import { validateWithZod } from './base.config';
 
 export enum GRPC_SERVICES {
   AUTHORIZER_SERVICE = 'GRPC_AUTHORIZER_SERVICE',
   USER_ACCESS_SERVICE = 'GRPC_USER_ACCESS_SERVICE',
 }
 
-export class GrpcConfiguration {
-  @IsObject()
-  @IsNotEmpty()
-  GRPC_AUTHORIZER_SERVICE: GrpcOptions & { name: string };
+const GrpcConfigurationSchema = z.object({
+  GRPC_AUTHORIZER_SERVICE: z.record(z.string(), z.unknown()),
+  GRPC_USER_ACCESS_SERVICE: z.record(z.string(), z.unknown()),
+});
 
-  @IsObject()
-  @IsNotEmpty()
+export class GrpcConfiguration {
+  GRPC_AUTHORIZER_SERVICE: GrpcOptions & { name: string };
   GRPC_USER_ACCESS_SERVICE: GrpcOptions & { name: string };
 
   constructor() {
@@ -31,6 +32,10 @@ export class GrpcConfiguration {
       host: process.env['USER_ACCESS_SERVICE_HOST'] || 'localhost',
       port: Number(process.env['USER_ACCESS_SERVICE_PORT']) || 5100,
     });
+  }
+
+  validate(): void {
+    validateWithZod(GrpcConfigurationSchema, this, GrpcConfiguration.name);
   }
 
   private static setValue({
