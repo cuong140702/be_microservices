@@ -10,6 +10,10 @@ export class SagaOrchestrationService {
 
   constructor(private readonly repository: SagaOrchestrationRepository) {}
 
+  findByInvoiceId(invoiceId: string) {
+    return this.repository.findByInvoiceId(invoiceId);
+  }
+
   async execute<TContext extends SagaContext>(
     sagaType: SAGA_TYPE,
     steps: SagaStep<TContext>[],

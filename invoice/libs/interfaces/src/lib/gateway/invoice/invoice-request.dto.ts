@@ -21,6 +21,11 @@ export const CreateInvoiceRequestSchema = z.object({
   items: z.array(ItemRequestSchema).min(1),
 });
 
+export const UpdateInvoiceRequestSchema = z.object({
+  client: ClientRequestSchema.optional(),
+  items: z.array(ItemRequestSchema).min(1).optional(),
+});
+
 class ClientRequestDto {
   @ApiProperty()
   name: string;
@@ -58,4 +63,12 @@ export class CreateInvoiceRequestDto {
 
   @ApiProperty({ type: [ItemRequestDto] })
   items: ItemRequestDto[];
+}
+
+export class UpdateInvoiceRequestDto {
+  @ApiProperty({ type: ClientRequestDto, required: false })
+  client?: ClientRequestDto;
+
+  @ApiProperty({ type: [ItemRequestDto], required: false })
+  items?: ItemRequestDto[];
 }

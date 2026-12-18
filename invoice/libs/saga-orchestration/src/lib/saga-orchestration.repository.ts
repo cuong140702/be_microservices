@@ -31,6 +31,10 @@ export class SagaOrchestrationRepository {
     return this.sagaModel.findById(sagaId).exec();
   }
 
+  async findByInvoiceId(invoiceId: string) {
+    return this.sagaModel.find({ 'context.invoiceId': invoiceId }).sort({ createdAt: -1 }).exec();
+  }
+
   async updateStatus(sagaId: string, status: SAGA_STATUS, error?: string) {
     const update: Partial<SagaInstance> = { status };
     if (error) {

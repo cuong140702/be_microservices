@@ -5,7 +5,13 @@ import { TcpLoggingInterceptor } from '@common/interceptors/tcpLogging.intercept
 import { Response } from '@common/interfaces/tcp/common/response.interface';
 import { RequestParams } from '@common/decorators/request-param.decorator';
 import { TCP_REQUEST_MESSAGE } from '@common/constants/enum/tcp-request-message.enum';
-import { CreateInvoiceTcpRequest, InvoiceTcpResponse, SendInvoiceTcpReq } from '@common/interfaces/tcp/invoice';
+import {
+  CreateInvoiceTcpRequest,
+  GetInvoicesQueryTcpRequest,
+  InvoiceTcpResponse,
+  SendInvoiceTcpReq,
+  UpdateInvoiceTcpRequest,
+} from '@common/interfaces/tcp/invoice';
 import { ProcessId } from '@common/decorators/processId.decorator';
 import { HTTP_MESSAGE } from '@common/constants/enum/http-message.enum';
 import { TcpServerTracingInterceptor } from '@common/interceptors/tracing-server.interceptor';
@@ -37,9 +43,33 @@ export class InvoiceController {
     return Response.success<string>(HTTP_MESSAGE.UPDATED);
   }
 
+  @MessagePattern(TCP_REQUEST_MESSAGE.INVOICE.GET_ALL)
+  async getAll(@RequestParams() query?: GetInvoicesQueryTcpRequest) {
+    const invoices = await this.invoiceService.getAll(query);
+    return Response.success<InvoiceTcpResponse[]>(invoices);
+  }
+
   @MessagePattern(TCP_REQUEST_MESSAGE.INVOICE.GET_BY_ID)
   async getInvoiceById(@RequestParams() invoiceId: string) {
     const invoice = await this.invoiceService.getById(invoiceId);
     return Response.success<InvoiceTcpResponse>(invoice);
+  }
+
+  @MessagePattern(TCP_REQUEST_MESSAGE.INVOICE.UPDATE_BY_ID)
+  async updateById(@RequestParams() params: UpdateInvoiceTcpRequest) {
+    const invoice = await this.invoiceService.updateById(params);
+    return Response.success<InvoiceTcpResponse>(invoice);
+  }
+
+  @MessagePattern(TCP_REQUEST_MESSAGE.INVOICE.DELETE_BY_ID)
+  async deleteById(@RequestParams() invoiceId: string) {
+    await this.invoiceService.deleteById(invoiceId);
+    return Response.success<string>(HTTP_MESSAGE.DELETED);
+  }
+
+  @MessagePattern(TCP_REQUEST_MESSAGE.INVOICE.GET_SAGAS)
+  async getSagasByInvoiceId(@RequestParams() invoiceId: string) {
+    const sagas = await this.invoiceService.getSagasByInvoiceId(invoiceId);
+    return Response.success(sagas);
   }
 }

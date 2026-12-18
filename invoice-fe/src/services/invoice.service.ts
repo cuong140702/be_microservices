@@ -1,47 +1,46 @@
 import { apiClient } from '@/lib/axios';
 import type { ApiResponse } from '@/types/api';
-import type { CreateInvoiceRequest, Invoice } from '@/types/invoice';
-
-const INVOICE_HISTORY_KEY = 'einvoice_local_history';
-
-export const invoiceLocalStore = {
-  getAll(): Invoice[] {
-    try {
-      const raw = localStorage.getItem(INVOICE_HISTORY_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw) as Invoice[];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  },
-
-  saveAll(invoices: Invoice[]): void {
-    localStorage.setItem(INVOICE_HISTORY_KEY, JSON.stringify(invoices));
-  },
-
-  add(invoice: Invoice): Invoice[] {
-    const current = this.getAll();
-    const updated = [invoice, ...current.filter((item) => item.id !== invoice.id)];
-    this.saveAll(updated);
-    return updated;
-  },
-
-  markAsSent(invoiceId: string): Invoice[] {
-    const current = this.getAll();
-    const updated = current.map((item) =>
-      item.id === invoiceId
-        ? { ...item, status: 'sent' as const, updatedAt: new Date().toISOString() }
-        : item,
-    );
-    this.saveAll(updated);
-    return updated;
-  },
-};
+import type {
+  CreateInvoiceRequest,
+  Invoice,
+  InvoiceQueryParams,
+  SagaInstance,
+  UpdateInvoiceRequest,
+} from '@/types/invoice';
 
 export const invoiceService = {
+  async getAll(params?: InvoiceQueryParams): Promise<Invoice[]> {
+    const response = await apiClient.get<ApiResponse<Invoice[]>>('/invoice', {
+      params: {
+        status: params?.status || undefined,
+        search: params?.search?.trim() || undefined,
+      },
+    });
+    return response.data.data ?? [];
+  },
+
+  async getById(id: string): Promise<Invoice> {
+    const response = await apiClient.get<ApiResponse<Invoice>>(`/invoice/${id}`);
+    return response.data.data;
+  },
+
+  async getSagas(id: string): Promise<SagaInstance[]> {
+    const response = await apiClient.get<ApiResponse<SagaInstance[]>>(`/invoice/${id}/sagas`);
+    return response.data.data ?? [];
+  },
+
   async create(payload: CreateInvoiceRequest): Promise<Invoice> {
     const response = await apiClient.post<ApiResponse<Invoice>>('/invoice', payload);
+    return response.data.data;
+  },
+
+  async update(id: string, payload: UpdateInvoiceRequest): Promise<Invoice> {
+    const response = await apiClient.patch<ApiResponse<Invoice>>(`/invoice/${id}`, payload);
+    return response.data.data;
+  },
+
+  async delete(id: string): Promise<string> {
+    const response = await apiClient.delete<ApiResponse<string>>(`/invoice/${id}`);
     return response.data.data;
   },
 

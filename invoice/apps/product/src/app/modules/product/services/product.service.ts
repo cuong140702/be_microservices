@@ -1,6 +1,6 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ProductRepository } from '../repositories/product.repository';
-import { CreateProductTcpRequest } from '@common/interfaces/tcp/product';
+import { CreateProductTcpRequest, UpdateProductTcpRequest } from '@common/interfaces/tcp/product';
 
 @Injectable()
 export class ProductService {
@@ -19,5 +19,23 @@ export class ProductService {
 
   getList() {
     return this.productRepository.findAll();
+  }
+
+  async getById(id: number) {
+    const product = await this.productRepository.findById(id);
+    if (!product) {
+      throw new NotFoundException(`Product #${id} not found`);
+    }
+    return product;
+  }
+
+  async updateById({ id, data }: UpdateProductTcpRequest) {
+    await this.getById(id);
+    return this.productRepository.update(id, data);
+  }
+
+  async deleteById(id: number) {
+    await this.getById(id);
+    await this.productRepository.remove(id);
   }
 }

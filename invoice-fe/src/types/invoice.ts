@@ -20,8 +20,19 @@ export interface CreateInvoiceRequest {
   items: InvoiceItem[];
 }
 
+export interface UpdateInvoiceRequest {
+  client?: InvoiceClient;
+  items?: InvoiceItem[];
+}
+
+export interface InvoiceQueryParams {
+  status?: InvoiceStatus;
+  search?: string;
+}
+
 export interface Invoice {
   id: string;
+  _id?: string;
   client: InvoiceClient;
   totalAmount: number;
   vatAmount: number;
@@ -29,6 +40,26 @@ export interface Invoice {
   items: InvoiceItem[];
   supervisorId?: string;
   fileUrl?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SagaStepRecord {
+  stepName: string;
+  status: 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'COMPENSATING' | 'COMPENSATED' | string;
+  startedAt?: string;
+  completedAt?: string;
+  error?: string;
+}
+
+export interface SagaInstance {
+  _id: string;
+  id?: string;
+  sagaType: string;
+  status: 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'COMPENSATING' | 'COMPENSATED' | string;
+  currentStep: number;
+  steps: SagaStepRecord[];
+  error?: string;
   createdAt: string;
   updatedAt: string;
 }

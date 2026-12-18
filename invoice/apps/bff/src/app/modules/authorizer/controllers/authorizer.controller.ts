@@ -3,9 +3,15 @@ import { ResponseDto } from '@common/interfaces/gateway/response.interface';
 import { TcpClient } from '@common/interfaces/tcp/common/tcp-client.interface';
 import { Body, Controller, Inject, Post } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { LoginRequestDto, LoginRequestSchema, LoginResponseDto } from '@common/interfaces/gateway/authorizer';
+import {
+  LoginRequestDto,
+  LoginRequestSchema,
+  LoginResponseDto,
+  RefreshTokenRequestDto,
+  RefreshTokenRequestSchema,
+} from '@common/interfaces/gateway/authorizer';
 import { ProcessId } from '@common/decorators/processId.decorator';
-import { LoginTcpRequest, LoginTcpResponse } from '@common/interfaces/tcp/authorizer';
+import { LoginTcpRequest, LoginTcpResponse, RefreshTokenTcpRequest } from '@common/interfaces/tcp/authorizer';
 import { TCP_REQUEST_MESSAGE } from '@common/constants/enum/tcp-request-message.enum';
 import { map } from 'rxjs';
 
@@ -24,6 +30,25 @@ export class AuthorizerController {
   login(@Body({ schema: LoginRequestSchema }) body: LoginRequestDto, @ProcessId() processId: string) {
     return this.authorizerClient
       .send<LoginTcpResponse, LoginTcpRequest>(TCP_REQUEST_MESSAGE.AUTHORIZER.LOGIN, {
+        data: body,
+        processId,
+      })
+      .pipe(map((data) => new ResponseDto(data)));
+  }
+
+  @Post('refresh-token')
+  @ApiOkResponse({
+    type: ResponseDto<LoginResponseDto>,
+  })
+  @ApiOperation({
+    summary: 'Refresh access token using refresh token',
+  })
+  refreshToken(
+    @Body({ schema: RefreshTokenRequestSchema }) body: RefreshTokenRequestDto,
+    @ProcessId() processId: string,
+  ) {
+    return this.authorizerClient
+      .send<LoginTcpResponse, RefreshTokenTcpRequest>(TCP_REQUEST_MESSAGE.AUTHORIZER.REFRESH_TOKEN, {
         data: body,
         processId,
       })

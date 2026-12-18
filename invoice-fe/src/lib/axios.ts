@@ -1,5 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
-import type { ApiErrorResponse } from '@/types/api';
+import type { ApiErrorResponse, ApiResponse } from '@/types/api';
+import type { LoginResponse } from '@/types/auth';
 
 const ACCESS_TOKEN_KEY = 'einvoice_access_token';
 const REFRESH_TOKEN_KEY = 'einvoice_refresh_token';
@@ -17,8 +18,10 @@ export const tokenStorage = {
   },
 };
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3300/api/v1';
+
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:3300/api/v1',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -36,15 +39,52 @@ apiClient.interceptors.request.use(
   (error: AxiosError) => Promise.reject(error),
 );
 
+let refreshPromise: Promise<LoginResponse> | null = null;
+
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean;
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<ApiErrorResponse>) => {
-    if (error.response?.status === 401) {
+  async (error: AxiosError<ApiErrorResponse>) => {
+    const originalRequest = error.config as RetryableRequestConfig | undefined;
+    const isAuthEndpoint =
+      originalRequest?.url?.includes('/authorizer/login') ||
+      originalRequest?.url?.includes('/authorizer/refresh-token');
+
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
+      const refreshToken = tokenStorage.getRefreshToken();
+      if (refreshToken) {
+        originalRequest._retry = true;
+        try {
+          if (!refreshPromise) {
+            refreshPromise = axios
+              .post<ApiResponse<LoginResponse>>(`${API_BASE_URL}/authorizer/refresh-token`, { refreshToken })
+              .then((res) => res.data.data)
+              .finally(() => {
+                refreshPromise = null;
+              });
+          }
+          const tokens = await refreshPromise;
+          tokenStorage.setTokens(tokens.accessToken, tokens.refreshToken);
+          originalRequest.headers.Authorization = `Bearer ${tokens.accessToken}`;
+          return apiClient(originalRequest);
+        } catch {
+          tokenStorage.clear();
+          if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
+            window.location.href = '/login';
+          }
+          return Promise.reject(error);
+        }
+      }
+
       tokenStorage.clear();
       if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
         window.location.href = '/login';
       }
     }
+
     return Promise.reject(error);
   },
 );
@@ -56,7 +96,7 @@ export function getApiErrorMessage(error: unknown, fallback = 'Đã xảy ra l�
       return Array.isArray(data.message) ? data.message.join(', ') : data.message;
     }
     if (error.response?.status === 403) {
-      return 'Bạn không có quyền thực hiện thao tác này (cần role Administrator).';
+      return 'Bạn không có quyền thực hiện thao tác này.';
     }
     if (error.response?.status === 401) {
       return 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.';

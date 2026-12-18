@@ -12,6 +12,7 @@ import { DashboardPage } from '@/pages/dashboard-page';
 import { ProductsPage } from '@/pages/products-page';
 import { InvoicesPage } from '@/pages/invoices-page';
 import { CreateInvoicePage } from '@/pages/create-invoice-page';
+import { UsersPage } from '@/pages/users-page';
 import { PaymentResultPage } from '@/pages/payment-result-page';
 
 export function App() {
@@ -31,6 +32,8 @@ export function App() {
                 <Route path="/products" element={<ProductsPage />} />
                 <Route path="/invoices" element={<InvoicesPage />} />
                 <Route path="/invoices/create" element={<CreateInvoicePage />} />
+                <Route path="/invoices/:id/edit" element={<CreateInvoicePage />} />
+                <Route path="/users" element={<UsersPage />} />
               </Route>
             </Route>
 

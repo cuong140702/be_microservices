@@ -1,6 +1,11 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InvoiceRepository } from '../repositories/invoice.repository';
-import { CreateInvoiceTcpRequest, SendInvoiceTcpReq } from '@common/interfaces/tcp/invoice';
+import {
+  CreateInvoiceTcpRequest,
+  GetInvoicesQueryTcpRequest,
+  SendInvoiceTcpReq,
+  UpdateInvoiceTcpRequest,
+} from '@common/interfaces/tcp/invoice';
 import { invoiceRequestMapping } from '../mappers';
 import { INVOICE_STATUS } from '@common/constants/enum/invoice.enum';
 import { ERROR_CODE } from '@common/constants/enum/error-code.enum';
@@ -64,7 +69,51 @@ export class InvoiceService {
     return this.invoiceRepository.updateById(invoiceId, { status: INVOICE_STATUS.PAID });
   }
 
+  getAll(query?: GetInvoicesQueryTcpRequest) {
+    return this.invoiceRepository.getAll(query);
+  }
+
   getById(id: string) {
     return this.invoiceRepository.getById(id);
+  }
+
+  async updateById({ id, data }: UpdateInvoiceTcpRequest) {
+    const invoice = await this.invoiceRepository.getById(id);
+    if (!invoice) {
+      throw new NotFoundException(`Invoice #${id} not found`);
+    }
+    if (invoice.status !== INVOICE_STATUS.CREATED) {
+      throw new BadRequestException('Only invoices in CREATED status can be updated');
+    }
+
+    const updatePayload: Record<string, unknown> = {};
+    if (data.client) {
+      updatePayload.client = data.client;
+    }
+    if (data.items) {
+      updatePayload.items = data.items;
+      updatePayload.totalAmount = data.items.reduce((acc, item) => acc + item.total, 0);
+      updatePayload.vatAmount = data.items.reduce(
+        (acc, item) => acc + item.unitPrice * item.quantity * (item.vatRate / 100),
+        0,
+      );
+    }
+
+    return this.invoiceRepository.updateById(id, updatePayload);
+  }
+
+  async deleteById(id: string) {
+    const invoice = await this.invoiceRepository.getById(id);
+    if (!invoice) {
+      throw new NotFoundException(`Invoice #${id} not found`);
+    }
+    if (invoice.status !== INVOICE_STATUS.CREATED) {
+      throw new BadRequestException('Only invoices in CREATED status can be deleted');
+    }
+    return this.invoiceRepository.deleteById(id);
+  }
+
+  getSagasByInvoiceId(invoiceId: string) {
+    return this.sagaOrchestrator.findByInvoiceId(invoiceId);
   }
 }

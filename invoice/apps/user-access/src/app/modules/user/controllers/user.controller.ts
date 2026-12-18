@@ -4,7 +4,7 @@ import { UserService } from '../services/user.service';
 import { MessagePattern } from '@nestjs/microservices';
 import { TCP_REQUEST_MESSAGE } from '@common/constants/enum/tcp-request-message.enum';
 import { RequestParams } from '@common/decorators/request-param.decorator';
-import { CreateUserTcpRequest } from '@common/interfaces/tcp/user';
+import { CreateUserTcpRequest, UpdateUserRolesTcpRequest } from '@common/interfaces/tcp/user';
 import { Response } from '@common/interfaces/tcp/common/response.interface';
 import { HTTP_MESSAGE } from '@common/constants/enum/http-message.enum';
 import { ProcessId } from '@common/decorators/processId.decorator';
@@ -22,9 +22,21 @@ export class UserController {
     return Response.success<string>(HTTP_MESSAGE.CREATED);
   }
 
+  @MessagePattern(TCP_REQUEST_MESSAGE.USER.GET_ALL)
+  async getAll() {
+    const users = await this.userService.getAll();
+    return Response.success<User[]>(users);
+  }
+
   @MessagePattern(TCP_REQUEST_MESSAGE.USER.GET_BY_USER_ID)
   async getByUserId(@RequestParams() userId: string) {
     const user = await this.userService.getUserByUserId(userId);
+    return Response.success<User>(user);
+  }
+
+  @MessagePattern(TCP_REQUEST_MESSAGE.USER.UPDATE_ROLES)
+  async updateRoles(@RequestParams() params: UpdateUserRolesTcpRequest) {
+    const user = await this.userService.updateRoles(params);
     return Response.success<User>(user);
   }
 }

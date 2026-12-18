@@ -14,6 +14,18 @@ export class InvoiceRepository {
     });
   }
 
+  getAll(query?: { status?: INVOICE_STATUS; search?: string }) {
+    const filter: Record<string, unknown> = {};
+    if (query?.status) {
+      filter.status = query.status;
+    }
+    if (query?.search?.trim()) {
+      const regex = new RegExp(query.search.trim(), 'i');
+      filter.$or = [{ 'client.name': regex }, { 'client.email': regex }];
+    }
+    return this.invoiceModel.find(filter).sort({ createdAt: -1 }).exec();
+  }
+
   getById(id: string) {
     return this.invoiceModel.findById(id);
   }

@@ -13,3 +13,12 @@ export class LoginRequestDto {
   @ApiProperty()
   password: string;
 }
+
+export const RefreshTokenRequestSchema = z.object({
+  refreshToken: z.string().min(1),
+});
+
+export class RefreshTokenRequestDto {
+  @ApiProperty()
+  refreshToken: string;
+}

@@ -10,6 +10,8 @@ export const CreateProductRequestSchema = z.object({
   vatRate: z.number(),
 });
 
+export const UpdateProductRequestSchema = CreateProductRequestSchema.partial();
+
 export class CreateProductRequestDto {
   @ApiProperty()
   name: string;
@@ -28,4 +30,24 @@ export class CreateProductRequestDto {
 
   @ApiProperty()
   vatRate: number;
+}
+
+export class UpdateProductRequestDto {
+  @ApiProperty({ required: false })
+  name?: string;
+
+  @ApiProperty({ required: false })
+  description?: string;
+
+  @ApiProperty({ required: false })
+  sku?: string;
+
+  @ApiProperty({ required: false })
+  unit?: string;
+
+  @ApiProperty({ required: false })
+  price?: number;
+
+  @ApiProperty({ required: false })
+  vatRate?: number;
 }

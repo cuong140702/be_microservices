@@ -1,10 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Loader2, Plus, Send, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { z } from 'zod';
-import { useCreateInvoiceMutation, useSendInvoiceMutation } from '@/hooks/use-invoices';
+import {
+  useCreateInvoiceMutation,
+  useInvoiceByIdQuery,
+  useSendInvoiceMutation,
+  useUpdateInvoiceMutation,
+} from '@/hooks/use-invoices';
 import { useProductsQuery } from '@/hooks/use-products';
 import { formatCurrency } from '@/lib/format';
 import type { Invoice } from '@/types/invoice';
@@ -14,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const invoiceItemSchema = z.object({
   productId: z.string().trim().min(1, 'Chọn sản phẩm'),
@@ -35,9 +41,17 @@ const createInvoiceSchema = z.object({
 type CreateInvoiceFormValues = z.infer<typeof createInvoiceSchema>;
 
 export function CreateInvoicePage() {
+  const { id: editInvoiceId } = useParams<{ id: string }>();
+  const isEditMode = Boolean(editInvoiceId);
+  const location = useLocation();
+  const duplicateFrom = (location.state as { duplicateFrom?: Invoice } | null)?.duplicateFrom;
+
   const navigate = useNavigate();
   const { data: products = [], isLoading: isLoadingProducts } = useProductsQuery();
+  const { data: editingInvoice, isLoading: isLoadingInvoice } = useInvoiceByIdQuery(editInvoiceId);
+
   const createInvoice = useCreateInvoiceMutation();
+  const updateInvoice = useUpdateInvoiceMutation();
   const sendInvoice = useSendInvoiceMutation();
   const [createdInvoice, setCreatedInvoice] = useState<Invoice | null>(null);
 
@@ -47,6 +61,7 @@ export function CreateInvoicePage() {
     handleSubmit,
     watch,
     setValue,
+    reset,
     formState: { errors },
   } = useForm<CreateInvoiceFormValues>({
     resolver: zodResolver(createInvoiceSchema),
@@ -67,6 +82,26 @@ export function CreateInvoicePage() {
       ],
     },
   });
+
+  useEffect(() => {
+    const source = isEditMode ? editingInvoice : duplicateFrom;
+    if (source) {
+      reset({
+        client: {
+          name: source.client.name,
+          email: source.client.email,
+          address: source.client.address,
+        },
+        items: source.items.map((item) => ({
+          productId: String(item.productId),
+          name: item.name,
+          quantity: Number(item.quantity),
+          unitPrice: Number(item.unitPrice),
+          vatRate: Number(item.vatRate),
+        })),
+      });
+    }
+  }, [isEditMode, editingInvoice, duplicateFrom, reset]);
 
   const { fields, append, remove } = useFieldArray({
     control,
@@ -117,25 +152,42 @@ export function CreateInvoicePage() {
       }),
     };
 
+    if (isEditMode && editInvoiceId) {
+      await updateInvoice.mutateAsync({ id: editInvoiceId, data: payload });
+      navigate('/invoices');
+      return;
+    }
+
     const invoice = await createInvoice.mutateAsync(payload);
     setCreatedInvoice(invoice);
   };
 
   const handleSendNow = async () => {
     if (!createdInvoice) return;
-    await sendInvoice.mutateAsync(createdInvoice.id);
+    await sendInvoice.mutateAsync(createdInvoice.id || createdInvoice._id || '');
     navigate('/invoices');
   };
 
+  if (isEditMode && isLoadingInvoice) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
   if (createdInvoice) {
+    const createdId = createdInvoice.id || createdInvoice._id || '';
     return (
       <div className="max-w-xl mx-auto space-y-6 py-6">
         <Card>
           <CardHeader>
             <CardTitle>Tạo hóa đơn thành công!</CardTitle>
             <CardDescription>
-              Hóa đơn <span className="font-mono font-semibold text-foreground">#{createdInvoice.id}</span> đã được lưu
-              với trạng thái <strong>created</strong>.
+              Hóa đơn <span className="font-mono font-semibold text-foreground">#{createdId}</span> đã được lưu với
+              trạng thái <strong>created</strong>.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
@@ -166,6 +218,8 @@ export function CreateInvoicePage() {
     );
   }
 
+  const isSubmitting = createInvoice.isPending || updateInvoice.isPending;
+
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
@@ -175,8 +229,18 @@ export function CreateInvoicePage() {
           </Link>
         </Button>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Tạo hóa đơn mới</h1>
-          <p className="text-sm text-muted-foreground">Nhập thông tin khách hàng và chọn sản phẩm cho hóa đơn.</p>
+          <h1 className="text-2xl font-bold tracking-tight">
+            {isEditMode
+              ? `Chỉnh sửa hóa đơn #${editInvoiceId?.slice(-8)}`
+              : duplicateFrom
+                ? 'Nhân bản hóa đơn'
+                : 'Tạo hóa đơn mới'}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {isEditMode
+              ? 'Cập nhật thông tin hóa đơn đang ở trạng thái bản nháp (created).'
+              : 'Nhập thông tin khách hàng và chọn sản phẩm cho hóa đơn.'}
+          </p>
         </div>
       </div>
 
@@ -213,9 +277,7 @@ export function CreateInvoicePage() {
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle>Chi tiết sản phẩm / dịch vụ</CardTitle>
-              <CardDescription>
-                Chọn từ danh mục sản phẩm để tự động điền giá và thuế suất VAT.
-              </CardDescription>
+              <CardDescription>Chọn từ danh mục sản phẩm để tự động điền giá và thuế suất VAT.</CardDescription>
             </div>
             <Button
               type="button"
@@ -356,9 +418,9 @@ export function CreateInvoicePage() {
             <Button type="button" variant="outline" onClick={() => navigate('/invoices')}>
               Hủy
             </Button>
-            <Button type="submit" disabled={createInvoice.isPending}>
-              {createInvoice.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Tạo hóa đơn
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              {isEditMode ? 'Lưu thay đổi' : 'Tạo hóa đơn'}
             </Button>
           </CardFooter>
         </Card>

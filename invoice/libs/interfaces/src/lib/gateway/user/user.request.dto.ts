@@ -9,6 +9,10 @@ export const CreateUserRequestSchema = z.object({
   password: z.string().min(1),
 });
 
+export const UpdateUserRolesRequestSchema = z.object({
+  roles: z.array(z.string().min(1)).min(1),
+});
+
 export class CreateUserRequestDto {
   @ApiProperty()
   firstName: string;
@@ -24,4 +28,9 @@ export class CreateUserRequestDto {
 
   @ApiProperty()
   password: string;
+}
+
+export class UpdateUserRolesRequestDto {
+  @ApiProperty({ type: [String] })
+  roles: string[];
 }

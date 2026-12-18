@@ -18,3 +18,5 @@ export interface CreateProductRequest {
   price: number;
   vatRate: number;
 }
+
+export type UpdateProductRequest = Partial<CreateProductRequest>;

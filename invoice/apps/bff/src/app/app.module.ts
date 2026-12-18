@@ -7,6 +7,7 @@ import { ExceptionInterceptor } from '@common/interceptors/exception.interceptor
 import { InvoiceModule } from './modules/invoice/invoice.module';
 import { ProductModule } from './modules/product/product.module';
 import { UserModule } from './modules/user/user.module';
+import { RoleModule } from './modules/role/role.module';
 import { AuthorizerModule } from './modules/authorizer/authorizer.module';
 import { UserGuard } from '@common/guards/user.guard';
 import { ClientsModule } from '@nestjs/microservices';
@@ -27,6 +28,7 @@ import { MetricsModule } from '@common/observability/metrics';
     InvoiceModule,
     ProductModule,
     UserModule,
+    RoleModule,
     AuthorizerModule,
     RedisProvider,
     ThrottlerProvider,

@@ -1,6 +1,6 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { UserRepository } from '../repositories/user.repository';
-import { CreateUserTcpRequest } from '@common/interfaces/tcp/user';
+import { CreateUserTcpRequest, UpdateUserRolesTcpRequest } from '@common/interfaces/tcp/user';
 import { ERROR_CODE } from '@common/constants/enum/error-code.enum';
 import { createUserRequestMapping } from '../mappers';
 import { TCP_SERVICES } from '@common/configuration/tcp.config';
@@ -44,7 +44,19 @@ export class UserService {
     );
   }
 
+  getAll() {
+    return this.userRepository.getAll();
+  }
+
   getUserByUserId(userId: string) {
     return this.userRepository.getByUserId(userId);
+  }
+
+  async updateRoles({ id, roles }: UpdateUserRolesTcpRequest) {
+    const updated = await this.userRepository.updateRoles(id, roles);
+    if (!updated) {
+      throw new NotFoundException(`User #${id} not found`);
+    }
+    return updated;
   }
 }

@@ -1,4 +1,4 @@
-import { AuthorizeResponse, LoginTcpRequest } from '@common/interfaces/tcp/authorizer';
+import { AuthorizeResponse, LoginTcpRequest, RefreshTokenTcpRequest } from '@common/interfaces/tcp/authorizer';
 import { Inject, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { KeycloakHttpService } from '../../keycloak/services/keycloak-http.service';
 import jwt, { Jwt, JwtPayload } from 'jsonwebtoken';
@@ -41,6 +41,16 @@ export class AuthorizerService {
     const { access_token: accessToken, refresh_token: refreshToken } = await this.keycloakHttpService.exchangeUserToken(
       { username, password },
     );
+
+    return {
+      accessToken,
+      refreshToken,
+    };
+  }
+
+  async refreshToken(params: RefreshTokenTcpRequest) {
+    const { access_token: accessToken, refresh_token: refreshToken } =
+      await this.keycloakHttpService.refreshUserToken(params.refreshToken);
 
     return {
       accessToken,

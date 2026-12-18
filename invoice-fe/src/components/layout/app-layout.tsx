@@ -1,8 +1,9 @@
-import { FileText, LayoutDashboard, LogOut, Menu, Package, PlusCircle, X } from 'lucide-react';
+import { FileText, LayoutDashboard, LogOut, Menu, Package, PlusCircle, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/auth-context';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -14,17 +15,30 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-const navItems = [
-  { to: '/', label: 'Tổng quan', icon: LayoutDashboard, end: true },
-  { to: '/products', label: 'Sản phẩm', icon: Package, end: false },
-  { to: '/invoices', label: 'Hóa đơn', icon: FileText, end: true },
-  { to: '/invoices/create', label: 'Tạo hóa đơn', icon: PlusCircle, end: true },
-];
-
 export function AppLayout() {
-  const { user, logout } = useAuth();
+  const { user, roleNames, hasPermission, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const navItems = [
+    { to: '/', label: 'Tổng quan', icon: LayoutDashboard, end: true, visible: true },
+    { to: '/products', label: 'Sản phẩm', icon: Package, end: false, visible: true },
+    { to: '/invoices', label: 'Hóa đơn', icon: FileText, end: true, visible: true },
+    {
+      to: '/invoices/create',
+      label: 'Tạo hóa đơn',
+      icon: PlusCircle,
+      end: true,
+      visible: hasPermission('invoice.create'),
+    },
+    {
+      to: '/users',
+      label: 'Người dùng & Quyền',
+      icon: Users,
+      end: true,
+      visible: hasPermission('user.get_all'),
+    },
+  ].filter((item) => item.visible);
 
   const displayName = user?.name || user?.preferred_username || user?.email || 'Người dùng';
   const initials = displayName
@@ -135,32 +149,44 @@ export function AppLayout() {
             </span>
           </div>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="flex items-center gap-2.5 px-2">
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback>{initials}</AvatarFallback>
-                </Avatar>
-                <div className="hidden sm:flex flex-col items-start text-left">
-                  <span className="text-sm font-medium leading-none">{displayName}</span>
-                  {user?.email && <span className="text-xs text-muted-foreground mt-0.5">{user.email}</span>}
-                </div>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>
-                <div className="flex flex-col space-y-0.5">
-                  <p className="text-sm font-medium">{displayName}</p>
-                  {user?.email && <p className="text-xs text-muted-foreground font-normal">{user.email}</p>}
-                </div>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
-                <LogOut className="h-4 w-4" />
-                Đăng xuất
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex items-center gap-3">
+            {roleNames.length > 0 && (
+              <div className="hidden sm:flex items-center gap-1.5">
+                {roleNames.map((role) => (
+                  <Badge key={role} variant="secondary" className="capitalize">
+                    {role}
+                  </Badge>
+                ))}
+              </div>
+            )}
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="flex items-center gap-2.5 px-2">
+                  <Avatar className="h-8 w-8">
+                    <AvatarFallback>{initials}</AvatarFallback>
+                  </Avatar>
+                  <div className="hidden sm:flex flex-col items-start text-left">
+                    <span className="text-sm font-medium leading-none">{displayName}</span>
+                    {user?.email && <span className="text-xs text-muted-foreground mt-0.5">{user.email}</span>}
+                  </div>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>
+                  <div className="flex flex-col space-y-0.5">
+                    <p className="text-sm font-medium">{displayName}</p>
+                    {user?.email && <p className="text-xs text-muted-foreground font-normal">{user.email}</p>}
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
+                  <LogOut className="h-4 w-4" />
+                  Đăng xuất
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </header>
 
         <main className="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto">

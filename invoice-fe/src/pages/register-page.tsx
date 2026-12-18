@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FileText, Loader2 } from 'lucide-react';
+import { useEffect, useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { ROLE_OPTIONS } from '@/constants/roles';
 import { useAuth } from '@/contexts/auth-context';
 import { useRegisterMutation } from '@/hooks/use-auth';
+import { useRolesQuery } from '@/hooks/use-users';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -26,11 +28,24 @@ export function RegisterPage() {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const registerMutation = useRegisterMutation();
+  const { data: apiRoles = [], isLoading: isLoadingRoles } = useRolesQuery();
+
+  const roleChoices = useMemo(() => {
+    if (apiRoles.length > 0) {
+      return apiRoles.map((r) => ({
+        id: r.id || r._id,
+        label: r.name.charAt(0).toUpperCase() + r.name.slice(1),
+      }));
+    }
+    return ROLE_OPTIONS.map((r) => ({ id: r.id, label: r.label }));
+  }, [apiRoles]);
 
   const {
     register,
     control,
     handleSubmit,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
@@ -42,6 +57,14 @@ export function RegisterPage() {
       roleId: ROLE_OPTIONS[0].id,
     },
   });
+
+  const currentRoleId = watch('roleId');
+
+  useEffect(() => {
+    if (roleChoices.length > 0 && !roleChoices.some((r) => r.id === currentRoleId)) {
+      setValue('roleId', roleChoices[0].id);
+    }
+  }, [roleChoices, currentRoleId, setValue]);
 
   if (isAuthenticated) {
     return <Navigate to="/" replace />;
@@ -103,12 +126,12 @@ export function RegisterPage() {
                 control={control}
                 name="roleId"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
+                  <Select value={field.value} onValueChange={field.onChange} disabled={isLoadingRoles}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Chọn vai trò" />
+                      <SelectValue placeholder={isLoadingRoles ? 'Đang tải vai trò...' : 'Chọn vai trò'} />
                     </SelectTrigger>
                     <SelectContent>
-                      {ROLE_OPTIONS.map((role) => (
+                      {roleChoices.map((role) => (
                         <SelectItem key={role.id} value={role.id}>
                           {role.label}
                         </SelectItem>
@@ -119,7 +142,7 @@ export function RegisterPage() {
               />
               {errors.roleId && <p className="text-xs text-destructive">{errors.roleId.message}</p>}
               <p className="text-xs text-muted-foreground">
-                Chọn <strong>Administrator</strong> để có quyền tạo và gửi hóa đơn.
+                Danh sách vai trò được tải trực tiếp từ API <code>GET /api/v1/role</code>.
               </p>
             </div>
           </CardContent>
